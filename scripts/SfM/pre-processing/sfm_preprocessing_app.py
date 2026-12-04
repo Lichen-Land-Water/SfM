@@ -36,13 +36,12 @@ FROZEN = getattr(sys, "frozen", False)
 # When packaged by PyInstaller, bundled files are unpacked to sys._MEIPASS.
 HERE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 BUNDLED_EXIFTOOL = HERE / "exiftool" / "exiftool.exe"
+ASSETS = HERE / "assets"  # drone icon and Lichen logo
 CONFIG_FILE = Path.home() / ".sfm_preprocessing_app.json"
 APP_TITLE = "SfM Pre-processing"
 APP_SUBTITLE = "DJI Mavic 3M multispectral workflow for Emlid Studio PPK"
 
 # Palette
-HEADER_BG = "#17332D"
-HEADER_SUB = "#A9C7BE"
 BG = "#EEF1F3"
 CARD = "#FFFFFF"
 BORDER = "#D5DBE0"
@@ -242,6 +241,8 @@ class App(tk.Tk):
         super().__init__()
         self.scale = self.winfo_fpixels("1i") / 96  # 1.0 at 100 % Windows scaling
         self.title(APP_TITLE)
+        if (ASSETS / "drone.ico").is_file():
+            self.iconbitmap(default=str(ASSETS / "drone.ico"))
         self.configure(bg=BG)
         self.minsize(self.px(800), self.px(520))
         self.config_data = load_config()
@@ -311,12 +312,47 @@ class App(tk.Tk):
                         thickness=self.px(6))
 
     def _build_header(self) -> None:
-        header = tk.Frame(self, bg=HEADER_BG, padx=self.px(20), pady=self.px(10))
+        header = tk.Frame(self, bg=CARD, padx=self.px(18), pady=self.px(10))
         header.pack(fill="x")
-        tk.Label(header, text=APP_TITLE, bg=HEADER_BG, fg="white",
-                 font=(FONT, 15, "bold")).pack(anchor="w")
-        tk.Label(header, text=APP_SUBTITLE, bg=HEADER_BG, fg=HEADER_SUB,
+        logo = self._load_logo(self.px(56))
+        if logo:
+            self.logo_image = logo  # keep a reference so Tk doesn't discard it
+            tk.Label(header, image=logo, bg=CARD).pack(side="left")
+            tk.Frame(header, bg=BORDER, width=max(1, self.px(1))).pack(
+                side="left", fill="y", padx=self.px(14), pady=self.px(4))
+        titles = tk.Frame(header, bg=CARD)
+        titles.pack(side="left", fill="y")
+        tk.Label(titles, text=APP_TITLE, bg=CARD, fg=TEXT,
+                 font=(FONT, 15, "bold")).pack(anchor="w", pady=(self.px(4), 0))
+        tk.Label(titles, text=APP_SUBTITLE, bg=CARD, fg=MUTED,
                  font=(FONT, 9)).pack(anchor="w")
+        # Thin strip in the logo's land-to-water colours.
+        strip = tk.Canvas(self, height=self.px(4), highlightthickness=0, bd=0, bg=CARD)
+        strip.pack(fill="x")
+        strip.bind("<Configure>", lambda e: self._paint_gradient(strip, e.width, e.height))
+
+    @staticmethod
+    def _paint_gradient(canvas: tk.Canvas, width: int, height: int) -> None:
+        stops = [(0x6B, 0x8E, 0x23), (0x8C, 0xC6, 0x3F), (0x2A, 0xA7, 0xB8), (0x1C, 0x7F, 0xD6)]
+        canvas.delete("all")
+        for x in range(0, max(width, 1), 2):
+            t = x / max(width - 1, 1) * (len(stops) - 1)
+            i = min(int(t), len(stops) - 2)
+            f = t - i
+            r, g, b = (round(a + (c - a) * f) for a, c in zip(stops[i], stops[i + 1]))
+            canvas.create_rectangle(x, 0, x + 2, height, fill=f"#{r:02x}{g:02x}{b:02x}", width=0)
+
+    @staticmethod
+    def _load_logo(height: int) -> tk.PhotoImage | None:
+        """Pick the pre-sized logo closest to the wanted height (Tk can't resample)."""
+        sizes = sorted(int(p.stem.rsplit("_", 1)[1]) for p in ASSETS.glob("lichen_logo_*.png"))
+        if not sizes:
+            return None
+        best = min(sizes, key=lambda h: abs(h - height))
+        try:
+            return tk.PhotoImage(file=str(ASSETS / f"lichen_logo_{best}.png"))
+        except tk.TclError:
+            return None
 
     def _card(self, parent, number: int, title: str, subtitle: str) -> ttk.Frame:
         outer = tk.Frame(parent, bg=CARD, highlightthickness=1, highlightbackground=BORDER)

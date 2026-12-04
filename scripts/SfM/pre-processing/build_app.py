@@ -49,6 +49,7 @@ def main() -> None:
         (ppk_scripts[0], "."),
         (exiftool_exe, "exiftool"),
         (exiftool_files, "exiftool/exiftool_files"),
+        (HERE / "assets", "assets"),
     ]
     # Conda Pythons keep the Tcl/Tk DLLs in Library\bin; without them on PATH
     # PyInstaller silently omits them and the .exe fails on other computers.
@@ -64,6 +65,7 @@ def main() -> None:
             "--noconfirm", "--clean", "--onefile",
             "--console" if args.console else "--windowed",
             "--name", APP_NAME + ("_console" if args.console else ""),
+            "--icon", str(HERE / "assets" / "drone.ico"),
             "--distpath", str(HERE / "dist"),
             "--workpath", str(Path(work) / "build"),
             "--specpath", work,
