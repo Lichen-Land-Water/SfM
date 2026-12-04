@@ -17,7 +17,7 @@ import shutil
 import sys
 
 
-ROOT_DIR = r"C:\L\Lichen\Lichen - Documents\Projects\20240010_RoaringCr Des (CCD)\06_Photos\20261009 - Drone flight\drone"
+ROOT_DIR = r"C:\L\Lichen\Lichen - Documents\Projects\20250003.2_SFT Headwaters (LCFEG)\06_Field\20261102 - Drone flights and wood tagging\Drone\photos\DCIM"
 MODE = "move"   # change to "copy" if you want to keep originals
 
 
